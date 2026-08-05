@@ -1,0 +1,9 @@
+{
+  "name": "바이애슬론 사격 기록",
+  "short_name": "사격기록",
+  "start_url": "./biathlon-shooting-log.html",
+  "display": "standalone",
+  "background_color": "#10141c",
+  "theme_color": "#10141c",
+  "orientation": "any"
+}

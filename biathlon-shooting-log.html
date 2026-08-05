@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="사격기록">
+<meta name="theme-color" content="#10141c">
+<link rel="manifest" href="./manifest.json">
+<title>사격 기록</title>
+<style>
+  :root{
+    --bg:#10141c;
+    --card:#1a2130;
+    --card2:#212a3c;
+    --border:#2b3348;
+    --accent:#ff6a35;
+    --accent-dim:#7a3a20;
+    --hit:#39b878;
+    --miss:#e5484d;
+    --text:#f2f4f8;
+    --text-dim:#8d96ab;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font);}
+  body{padding:14px; padding-bottom:24px;}
+  .wrap{max-width:1400px; margin:0 auto;}
+  h1{font-size:19px; font-weight:800; letter-spacing:-0.02em; margin:2px 0;}
+  .sub{color:var(--text-dim); font-size:12px; margin-bottom:12px;}
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;}
+  .gear{background:var(--card); border:1px solid var(--border); border-radius:10px; width:38px; height:38px; display:flex; align-items:center; justify-content:center; font-size:16px; cursor:pointer; flex-shrink:0;}
+
+  .allbtn{
+    display:block; width:100%; padding:15px; margin-bottom:12px; border-radius:12px; border:none;
+    font-size:15px; font-weight:800; cursor:pointer; font-family:var(--font);
+    background:var(--accent); color:#1a0e08;
+  }
+
+  .lanes{display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:12px;}
+  .lane{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px;}
+  .lane.running{border-color:var(--accent);}
+  .lane-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;}
+  .lane-head .name{font-size:18px; font-weight:800;}
+  .lane-head .tdot{width:9px; height:9px; border-radius:50%; background:#4a5372;}
+  .lane-head .tdot.running{background:var(--accent); box-shadow:0 0 0 4px var(--accent-dim);}
+  .sec-label{font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--accent); font-weight:800; margin:10px 0 6px;}
+
+  .pulserow{display:flex; gap:8px; align-items:center;}
+  .pulserow input[type=number]{
+    flex:1; background:var(--card2); border:1px solid var(--border); color:var(--text);
+    padding:13px; border-radius:10px; font-size:18px; font-family:var(--font); min-width:0;
+  }
+  .zonebadge{
+    background:#2b3348; color:var(--text); font-weight:800; font-size:14px;
+    padding:12px 14px; border-radius:10px; white-space:nowrap; min-width:64px; text-align:center;
+  }
+
+  .clockdisplay{
+    font-size:34px; font-weight:800; text-align:center; font-variant-numeric:tabular-nums;
+    margin:8px 0 10px; color:var(--text);
+  }
+  .clockdisplay .ms{color:var(--text-dim); font-size:18px;}
+  .btnrow3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:8px;}
+  .btnrow4{display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:5px; margin-bottom:6px;}
+  .btnrow4 .btn{font-size:10.5px; padding:9px 2px;}
+  .targetwrap{width:100%; aspect-ratio:1/1; max-width:340px; margin:0 auto; touch-action:none;}
+  .targetcanvas{width:100%; height:100%; display:block; touch-action:none; border-radius:12px; background:var(--card2);}
+  .tsgrid{display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px; margin-top:8px;}
+  .tsblock{text-align:center;}
+  .tsblock-label{font-size:12.5px; color:var(--text-dim); margin-bottom:8px; font-weight:800;}
+  .tsblock canvas{width:100%; max-width:260px; aspect-ratio:1/1; border-radius:10px; background:var(--card2);}
+  .btn{
+    padding:13px 4px; border-radius:10px; border:none;
+    font-size:14px; font-weight:800; cursor:pointer; font-family:var(--font); width:100%;
+  }
+  .btn-accent{background:var(--accent); color:#1a0e08;}
+  .btn-outline{background:none; border:1px solid var(--border); color:var(--text);}
+  .btn:disabled{opacity:0.3;}
+  .stats{display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:4px;}
+  .stat{background:var(--card2); border-radius:10px; padding:8px; text-align:center;}
+  .stat .n{font-size:15px; font-weight:800; font-variant-numeric:tabular-nums;}
+  .stat .l{font-size:9px; color:var(--text-dim);}
+
+  .hitstepper{display:flex; align-items:center; background:var(--card2); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-bottom:4px;}
+  .hitstepper button{background:none; border:none; color:var(--accent); font-size:24px; font-weight:800; width:56px; height:52px; cursor:pointer; flex-shrink:0;}
+  .hitstepper .val{flex:1; text-align:center; font-size:19px; font-weight:800;}
+
+  .submitbtn{margin-top:10px; font-size:15px; padding:14px;}
+  .viewbtn{margin-top:8px; font-size:12.5px; padding:10px;}
+
+  .queuebadge{font-size:11px; color:var(--text-dim); text-align:center; margin-top:12px;}
+  .queuebadge b{color:var(--accent);}
+
+  .modal-bg{position:fixed; inset:0; background:rgba(0,0,0,0.6); display:none; align-items:center; justify-content:center; padding:20px; z-index:50;}
+  .modal-bg.open{display:flex;}
+  .modal{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; width:100%; max-width:520px; max-height:88vh; overflow-y:auto;}
+  .modal.wide{max-width:920px;}
+  .modal label{display:block; font-size:13px; color:var(--text-dim); margin-bottom:6px;}
+  .modal input[type=text], .modal input[type=number]{width:100%; background:var(--card2); border:1px solid var(--border); color:var(--text); padding:11px; border-radius:10px; font-size:14px; font-family:var(--font);}
+  .hint{color:var(--text-dim); font-size:11.5px; line-height:1.5;}
+
+  .settings-block{border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:14px;}
+  .settings-block .nameinput{font-size:16px; font-weight:800; margin-bottom:10px;}
+  .zonesettings{display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:8px;}
+  .zonesettings div{text-align:center;}
+  .zonesettings .zlbl{font-size:10px; color:var(--text-dim); margin-bottom:4px;}
+  .zonesettings input{padding:8px 2px; text-align:center; font-size:13px;}
+  .settings-row{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+
+  table{border-collapse:collapse; width:100%; font-size:12.5px;}
+  th,td{padding:7px; border-bottom:1px solid var(--border); text-align:center; white-space:nowrap;}
+  th:first-child, td:first-child{text-align:left; color:var(--text-dim); white-space:nowrap;}
+
+  .errorbox{
+    background:var(--card); border:1px solid var(--miss); border-radius:12px;
+    padding:20px; color:var(--text); font-size:14px; line-height:1.7; max-width:520px; margin:20px auto;
+  }
+
+  .toast{
+    position:fixed; top:14px; left:50%; transform:translateX(-50%); background:var(--card); border:1px solid var(--border);
+    padding:10px 16px; border-radius:10px; font-size:13px; z-index:100; opacity:0; transition:opacity 0.25s; pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="topbar">
+  <div>
+    <h1>사격 기록</h1>
+    <div class="sub">선수 세 명을 한 화면에서 동시에 측정합니다 · 오프라인 사용 가능</div>
+  </div>
+  <div class="gear" onclick="openSettings()">⚙</div>
+</div>
+
+<button class="allbtn" onclick="syncQueue(true)">Google Sheets 업로드</button>
+
+<div class="lanes" id="lanes"></div>
+
+<div class="queuebadge" id="queuebadge"></div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 설정 화면 -->
+<div class="modal-bg" id="settings-modal">
+  <div class="modal wide">
+    <h2 style="margin-top:0;">설정</h2>
+    <div id="settings-athletes"></div>
+
+    <div class="settings-block">
+      <label>Google 스프레드시트 웹훅 URL</label>
+      <input type="text" id="webhook-input" placeholder="https://script.google.com/macros/s/.../exec">
+      <div class="hint" style="margin-top:6px;">Apps Script 웹앱 배포 URL. 최초 1회만 입력하면 기기에 저장됩니다.</div>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-top:6px;">
+      <button class="btn btn-outline" onclick="closeSettings()">닫기</button>
+      <button class="btn btn-accent" onclick="saveSettings()">저장</button>
+    </div>
+    <div style="border-top:1px solid var(--border); margin-top:16px; padding-top:14px;">
+      <div class="hint">미전송 기록 <b id="pending-count" style="color:var(--accent);">0</b>건</div>
+      <button class="btn btn-outline" style="margin-top:8px; font-size:12px; padding:9px;" onclick="syncQueue(true)">지금 다시 전송 시도</button>
+    </div>
+  </div>
+</div>
+
+<!-- 세션 기록 확인 화면 -->
+<div class="modal-bg" id="session-modal">
+  <div class="modal wide">
+    <h2 id="session-modal-title" style="margin-top:0;">기록</h2>
+    <div style="overflow-x:auto;">
+      <table id="session-table"></table>
+    </div>
+    <button class="btn btn-outline" onclick="closeSessionView()" style="margin-top:14px;">닫기</button>
+  </div>
+</div>
+
+<!-- Zone별 누적 표적 보기 -->
+<div class="modal-bg" id="targetsummary-modal">
+  <div class="modal wide">
+    <h2 id="targetsummary-title" style="margin-top:0;">누적 표적</h2>
+    <div id="targetsummary-body"></div>
+    <button class="btn btn-outline" onclick="closeTargetSummary()" style="margin-top:14px;">닫기</button>
+  </div>
+</div>
+
+<script>
+const N = 3;
+const DEFAULT_NAMES = ['정재석','신지환','김윤지'];
+const DEFAULT_THRESHOLDS = [
+  [139,154,164,175,210],
+  [144,159,172,186,210],
+  [151,169,181,193,210]
+];
+const ZONE_COLORS = ['#4a90d9','#39b878','#f2c94c','#ff6a35','#e5484d'];
+
+let athleteNames = DEFAULT_NAMES.slice();
+let athleteThresholds = DEFAULT_THRESHOLDS.map(a=>a.slice());
+let thresholdUpdatedAt = ['','',''];
+let webhookUrl = '';
+
+function laneState(){ return {laps:[], timerRunning:false, timerStart:0, hits:0, curPulse:null, curZone:null, shots:[]}; }
+let lanes = [laneState(), laneState(), laneState()];
+
+function $(id){return document.getElementById(id);}
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function classifyZone(thresholds, v){
+  for(let z=0; z<4; z++){ if(v<=thresholds[z]) return z+1; }
+  return 5;
+}
+
+/* ================= IndexedDB ================= */
+function openDB(){
+  return new Promise((resolve,reject)=>{
+    const req = indexedDB.open('biathlon-log', 1);
+    req.onupgradeneeded = (e)=>{
+      const db = e.target.result;
+      if(!db.objectStoreNames.contains('sets')){
+        const store = db.createObjectStore('sets', {keyPath:'id', autoIncrement:true});
+        store.createIndex('date','date');
+      }
+      if(!db.objectStoreNames.contains('kv')){
+        db.createObjectStore('kv', {keyPath:'key'});
+      }
+    };
+    req.onsuccess = ()=>resolve(req.result);
+    req.onerror = ()=>reject(req.error);
+  });
+}
+async function kvGet(key, fallback){
+  const db = await openDB();
+  return new Promise((resolve)=>{
+    const tx = db.transaction('kv','readonly');
+    const req = tx.objectStore('kv').get(key);
+    req.onsuccess = ()=> resolve(req.result ? req.result.value : fallback);
+    req.onerror = ()=> resolve(fallback);
+  });
+}
+async function kvSet(key, value){
+  const db = await openDB();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction('kv','readwrite');
+    tx.objectStore('kv').put({key, value});
+    tx.oncomplete = ()=>resolve(true);
+    tx.onerror = ()=>reject(tx.error);
+  });
+}
+async function addSet(record){
+  const db = await openDB();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction('sets','readwrite');
+    const req = tx.objectStore('sets').add(record);
+    req.onsuccess = ()=>resolve(req.result);
+    req.onerror = ()=>reject(req.error);
+  });
+}
+async function getSetsByDateAthlete(date, athleteSlot){
+  const db = await openDB();
+  return new Promise((resolve)=>{
+    const tx = db.transaction('sets','readonly');
+    const idx = tx.objectStore('sets').index('date');
+    const req = idx.getAll(date);
+    req.onsuccess = ()=> resolve((req.result||[]).filter(r=>r.athleteSlot===athleteSlot).sort((a,b)=>a.id-b.id));
+    req.onerror = ()=> resolve([]);
+  });
+}
+async function getAllSets(){
+  const db = await openDB();
+  return new Promise((resolve)=>{
+    const tx = db.transaction('sets','readonly');
+    const req = tx.objectStore('sets').getAll();
+    req.onsuccess = ()=> resolve(req.result||[]);
+    req.onerror = ()=> resolve([]);
+  });
+}
+async function getPendingSets(){
+  const all = await getAllSets();
+  return all.filter(r=>!r.uploaded);
+}
+async function markUploaded(ids){
+  const db = await openDB();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction('sets','readwrite');
+    const store = tx.objectStore('sets');
+    ids.forEach(id=>{
+      const getReq = store.get(id);
+      getReq.onsuccess = ()=>{
+        const rec = getReq.result;
+        if(rec){ rec.uploaded = true; store.put(rec); }
+      };
+    });
+    tx.oncomplete = ()=>resolve(true);
+    tx.onerror = ()=>reject(tx.error);
+  });
+}
+
+/* ================= 초기 로드 ================= */
+async function loadAll(){
+  const savedNames = await kvGet('athleteNames', null);
+  if(savedNames && savedNames.length===3) athleteNames = savedNames;
+
+  for(let i=0;i<3;i++){
+    const th = await kvGet('zoneThresholds:'+i, null);
+    if(th && th.values) { athleteThresholds[i] = th.values; thresholdUpdatedAt[i] = th.updatedAt||''; }
+  }
+  webhookUrl = await kvGet('webhookUrl', '');
+  updatePendingBadge();
+}
+
+/* ================= 레인 UI ================= */
+function buildLaneHTML(i){
+  return ''+
+  '<div class="lane" id="lane-'+i+'">'+
+    '<div class="lane-head"><div class="name" id="name-'+i+'"></div><div class="tdot" id="tdot-'+i+'"></div></div>'+
+
+    '<div class="sec-label">현재 맥박</div>'+
+    '<div class="pulserow">'+
+      '<input type="number" inputmode="numeric" id="pulse-'+i+'" placeholder="맥박 입력" oninput="updateZoneBadge('+i+')">'+
+      '<div class="zonebadge" id="zonebadge-'+i+'">Zone –</div>'+
+    '</div>'+
+
+    '<div class="sec-label">타이밍</div>'+
+    '<div class="clockdisplay" id="clock-'+i+'">00:00<span class="ms">.00</span></div>'+
+    '<div class="btnrow3">'+
+      '<button class="btn btn-accent" id="btn-start-'+i+'" onclick="startTimer('+i+')">시작</button>'+
+      '<button class="btn btn-accent" id="btn-lap-'+i+'" onclick="recordLap('+i+')" disabled>랩(첫 발)</button>'+
+      '<button class="btn btn-outline" id="btn-stop-'+i+'" onclick="stopTimer('+i+')" disabled>정지</button>'+
+    '</div>'+
+    '<div class="stats">'+
+      '<div class="stat"><div class="n" id="stat-first-'+i+'">–</div><div class="l">첫발(초)</div></div>'+
+      '<div class="stat"><div class="n" id="stat-tempo-'+i+'">–</div><div class="l">템포(초)</div></div>'+
+      '<div class="stat"><div class="n" id="stat-total-'+i+'">–</div><div class="l">총시간(초)</div></div>'+
+    '</div>'+
+
+    '<div class="sec-label">표적 (탭하여 탄착 표시 · 5발)</div>'+
+    '<div class="targetwrap">'+
+      '<canvas class="targetcanvas" id="target-'+i+'"></canvas>'+
+    '</div>'+
+    '<div class="hint" style="text-align:center; margin:4px 0 8px;">탭하여 탄착 추가 · 같은 점을 다시 탭하면 삭제</div>'+
+    '<div class="btnrow3">'+
+      '<button class="btn btn-outline" onclick="undoShot('+i+')">실행취소</button>'+
+      '<button class="btn btn-outline" onclick="resetShots('+i+')">전체초기화</button>'+
+      '<button class="btn btn-outline" onclick="exportTargetPNG('+i+')">PNG 저장</button>'+
+    '</div>'+
+
+    '<div class="sec-label">사격 결과 (5발 중 명중)</div>'+
+    '<div class="hitstepper">'+
+      '<button onclick="stepHits('+i+',-1)">−</button>'+
+      '<div class="val" id="hits-val-'+i+'">0</div>'+
+      '<button onclick="stepHits('+i+',1)">+</button>'+
+    '</div>'+
+
+    '<button class="btn btn-accent submitbtn" onclick="saveSet('+i+')">저장</button>'+
+    '<button class="btn btn-outline viewbtn" onclick="openSessionView('+i+')">이번 세션 기록 보기</button>'+
+    '<button class="btn btn-outline viewbtn" onclick="openTargetSummary('+i+')">오늘 Zone별 누적 표적</button>'+
+  '</div>';
+}
+
+function renderLaneNames(){
+  for(let i=0;i<N;i++){ $('name-'+i).textContent = athleteNames[i]; }
+}
+function renderLaneHead(i){
+  const running = lanes[i].timerRunning;
+  $('tdot-'+i).className = 'tdot' + (running?' running':'');
+  $('lane-'+i).classList.toggle('running', running);
+}
+
+function updateZoneBadge(i){
+  const v = parseInt($('pulse-'+i).value);
+  const badge = $('zonebadge-'+i);
+  if(!v || isNaN(v)){
+    badge.textContent = 'Zone –'; badge.style.background = '#2b3348';
+    lanes[i].curPulse = null; lanes[i].curZone = null;
+    return;
+  }
+  const zone = classifyZone(athleteThresholds[i], v);
+  badge.textContent = 'Zone '+zone;
+  badge.style.background = ZONE_COLORS[zone-1];
+  lanes[i].curPulse = v;
+  lanes[i].curZone = zone;
+}
+
+function stepHits(i, dir){
+  const l = lanes[i];
+  l.hits = Math.max(0, Math.min(5, l.hits+dir));
+  $('hits-val-'+i).textContent = l.hits;
+}
+
+/* ================= 타이머 ================= */
+function fmt(ms){
+  const s = ms/1000;
+  const m = Math.floor(s/60);
+  const sec = Math.floor(s%60);
+  const cs = Math.floor((ms%1000)/10);
+  return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')+'<span class="ms">.'+String(cs).padStart(2,'0')+'</span>';
+}
+function tickLoop(){
+  for(let i=0;i<N;i++){
+    const l = lanes[i];
+    if(l.timerRunning){ $('clock-'+i).innerHTML = fmt(performance.now()-l.timerStart); }
+  }
+  requestAnimationFrame(tickLoop);
+}
+function startTimer(i){
+  const l = lanes[i];
+  if(l.timerRunning) return;
+  l.timerRunning = true; l.timerStart = performance.now(); l.laps = [];
+  $('btn-start-'+i).disabled = true;
+  $('btn-stop-'+i).disabled = false;
+  $('btn-lap-'+i).disabled = false;
+  $('btn-lap-'+i).textContent = '랩(첫 발)';
+  $('stat-first-'+i).textContent='–'; $('stat-tempo-'+i).textContent='–'; $('stat-total-'+i).textContent='–';
+  renderLaneHead(i);
+}
+function stopTimer(i){
+  const l = lanes[i];
+  if(!l.timerRunning) return;
+  const total = (performance.now()-l.timerStart)/1000;
+  l.timerRunning = false;
+  $('btn-start-'+i).disabled = false;
+  $('btn-stop-'+i).disabled = true;
+  $('btn-lap-'+i).disabled = true;
+  computeStats(i, total);
+  renderLaneHead(i);
+}
+function recordLap(i){
+  const l = lanes[i];
+  if(!l.timerRunning || l.laps.length>=1) return;
+  const t = (performance.now()-l.timerStart)/1000;
+  l.laps.push(t);
+  $('btn-lap-'+i).textContent = '첫 발 '+t.toFixed(2)+'s';
+  $('btn-lap-'+i).disabled = true;
+}
+function computeStats(i, total){
+  const l = lanes[i];
+  const first = l.laps.length ? l.laps[0] : NaN;
+  const tempo = l.laps.length ? (total-first) : NaN;
+  $('stat-first-'+i).textContent = isNaN(first) ? '–' : first.toFixed(2);
+  $('stat-tempo-'+i).textContent = isNaN(tempo) ? '–' : tempo.toFixed(2);
+  $('stat-total-'+i).textContent = total.toFixed(2);
+}
+function resetLaneForNextSet(i){
+  const l = lanes[i];
+  l.timerRunning = false; l.laps = []; l.hits = 0;
+  l.shots = [];
+  $('clock-'+i).innerHTML = '00:00<span class="ms">.00</span>';
+  $('btn-start-'+i).disabled = false;
+  $('btn-stop-'+i).disabled = true;
+  $('btn-lap-'+i).disabled = true; $('btn-lap-'+i).textContent = '랩(첫 발)';
+  $('stat-first-'+i).textContent='–'; $('stat-tempo-'+i).textContent='–'; $('stat-total-'+i).textContent='–';
+  $('hits-val-'+i).textContent = '0';
+  $('pulse-'+i).value = '';
+  updateZoneBadge(i);
+  renderLaneHead(i);
+  drawTarget(i);
+}
+
+/* ================= 표적 (Target) ================= */
+const TARGET_HIT_R = 45;
+const TARGET_OUTER = 140;
+let targetCtx = {};
+
+function setupTargetCanvas(i){
+  const canvas = $('target-'+i);
+  const wrap = canvas.parentElement;
+  const cssSize = wrap.clientWidth || 300;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(cssSize*dpr);
+  canvas.height = Math.round(cssSize*dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  targetCtx[i] = {canvas, ctx, displaySize:cssSize};
+  drawTarget(i);
+}
+
+function getScale(i){
+  const info = targetCtx[i];
+  return (info.displaySize/2*0.92) / TARGET_OUTER;
+}
+function targetToPixel(i, tx, ty){
+  const info = targetCtx[i];
+  const cx = info.displaySize/2, cy = info.displaySize/2;
+  const s = getScale(i);
+  return { x: cx + tx*s, y: cy - ty*s };
+}
+function pixelToTarget(i, px, py){
+  const info = targetCtx[i];
+  const cx = info.displaySize/2, cy = info.displaySize/2;
+  const s = getScale(i);
+  return { x: (px-cx)/s, y: -(py-cy)/s };
+}
+
+function drawTarget(i){
+  const info = targetCtx[i];
+  if(!info) return;
+  const {ctx, displaySize} = info;
+  ctx.clearRect(0,0,displaySize,displaySize);
+  ctx.fillStyle = '#212a3c';
+  ctx.fillRect(0,0,displaySize,displaySize);
+
+  const c = targetToPixel(i,0,0);
+  const rOuter = Math.abs(targetToPixel(i,TARGET_OUTER,0).x - c.x);
+  const rHit = Math.abs(targetToPixel(i,TARGET_HIT_R,0).x - c.x);
+
+  ctx.beginPath(); ctx.arc(c.x,c.y,rOuter,0,Math.PI*2);
+  ctx.fillStyle = '#0c0f15'; ctx.fill();
+  ctx.strokeStyle = '#3a4258'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  ctx.beginPath(); ctx.arc(c.x,c.y,rHit,0,Math.PI*2);
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+
+  const l = lanes[i];
+  l.shots.forEach(s=>{
+    const p = targetToPixel(i, s.x, s.y);
+    ctx.beginPath(); ctx.arc(p.x,p.y,10,0,Math.PI*2);
+    ctx.fillStyle = s.hit ? '#39b878' : '#e5484d';
+    ctx.fill();
+    ctx.strokeStyle = '#10141c'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#10141c';
+    ctx.font = 'bold 11px -apple-system, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(s.shotNo), p.x, p.y+0.5);
+  });
+}
+
+function findShotNear(i, tx, ty){
+  const l = lanes[i];
+  const thresholdUnits = 16/getScale(i);
+  for(let k=0;k<l.shots.length;k++){
+    if(Math.hypot(l.shots[k].x-tx, l.shots[k].y-ty) < thresholdUnits) return k;
+  }
+  return -1;
+}
+function addOrToggleShot(i, tx, ty){
+  const l = lanes[i];
+  const existing = findShotNear(i, tx, ty);
+  if(existing >= 0){
+    l.shots.splice(existing,1);
+    l.shots.forEach((s,idx)=>{ s.shotNo = idx+1; });
+  } else {
+    if(l.shots.length>=5){ showToast('이미 5발이 기록되었습니다'); return; }
+    const dist = Math.hypot(tx,ty);
+    const hit = dist <= TARGET_HIT_R;
+    l.shots.push({shotNo:l.shots.length+1, x:Math.round(tx*10)/10, y:Math.round(ty*10)/10, score:hit?1:0, hit});
+  }
+  recomputeHitsFromShots(i);
+  drawTarget(i);
+}
+function recomputeHitsFromShots(i){
+  const l = lanes[i];
+  l.hits = l.shots.filter(s=>s.hit).length;
+  $('hits-val-'+i).textContent = l.hits;
+}
+function undoShot(i){
+  const l = lanes[i];
+  if(!l.shots.length) return;
+  l.shots.pop();
+  recomputeHitsFromShots(i);
+  drawTarget(i);
+}
+function resetShots(i){
+  lanes[i].shots = [];
+  recomputeHitsFromShots(i);
+  drawTarget(i);
+}
+
+function wireTargetEvents(i){
+  const canvas = $('target-'+i);
+  let ts = null;
+
+  canvas.addEventListener('touchstart', (e)=>{
+    e.preventDefault();
+    if(e.touches.length !== 1){ ts = null; return; }
+    const rect = canvas.getBoundingClientRect();
+    const t = e.touches[0];
+    ts = { startX:t.clientX-rect.left, startY:t.clientY-rect.top, moved:false };
+  }, {passive:false});
+
+  canvas.addEventListener('touchmove', (e)=>{
+    e.preventDefault();
+    if(!ts || e.touches.length !== 1) return;
+    const rect = canvas.getBoundingClientRect();
+    const t = e.touches[0];
+    const dx = (t.clientX-rect.left)-ts.startX, dy = (t.clientY-rect.top)-ts.startY;
+    if(Math.hypot(dx,dy) > 10) ts.moved = true; // 많이 움직이면 탭으로 보지 않음
+  }, {passive:false});
+
+  let lastTouchAt = 0;
+  canvas.addEventListener('touchend', (e)=>{
+    e.preventDefault();
+    if(ts && !ts.moved){
+      const pt = pixelToTarget(i, ts.startX, ts.startY);
+      addOrToggleShot(i, pt.x, pt.y);
+    }
+    ts = null;
+    lastTouchAt = Date.now();
+  }, {passive:false});
+
+  // 데스크톱 테스트용 마우스 클릭 — 방금 터치로 처리된 탭이면 뒤따라오는 가짜 클릭은 무시
+  canvas.addEventListener('click', (e)=>{
+    if(Date.now() - lastTouchAt < 600) return;
+    const rect = canvas.getBoundingClientRect();
+    const pt = pixelToTarget(i, e.clientX-rect.left, e.clientY-rect.top);
+    addOrToggleShot(i, pt.x, pt.y);
+  });
+}
+
+async function exportTargetPNG(i){
+  const l = lanes[i];
+  const exportSize = 800; // 최소 2배 고해상도
+  const buf = document.createElement('canvas');
+  buf.width = exportSize; buf.height = exportSize;
+  const ctx = buf.getContext('2d');
+
+  ctx.fillStyle = '#212a3c';
+  ctx.fillRect(0,0,exportSize,exportSize);
+
+  const cx = exportSize/2, cy = exportSize/2;
+  const baseScale = (exportSize/2*0.92) / TARGET_OUTER;
+
+  ctx.beginPath(); ctx.arc(cx,cy,TARGET_OUTER*baseScale,0,Math.PI*2);
+  ctx.fillStyle = '#0c0f15'; ctx.fill();
+  ctx.strokeStyle = '#3a4258'; ctx.lineWidth = 2; ctx.stroke();
+
+  ctx.beginPath(); ctx.arc(cx,cy,TARGET_HIT_R*baseScale,0,Math.PI*2);
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+
+  l.shots.forEach(s=>{
+    const px = cx + s.x*baseScale, py = cy - s.y*baseScale;
+    ctx.beginPath(); ctx.arc(px,py,22,0,Math.PI*2);
+    ctx.fillStyle = s.hit ? '#39b878' : '#e5484d';
+    ctx.fill();
+    ctx.strokeStyle = '#10141c'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#10141c';
+    ctx.font = 'bold 22px -apple-system, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(s.shotNo), px, py+1);
+  });
+
+  buf.toBlob(async (blob)=>{
+    if(!blob) return;
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2,'0');
+    const mm = String(now.getMinutes()).padStart(2,'0');
+    const filename = athleteNames[i]+'_'+todayStr()+'_'+hh+'-'+mm+'_Target.png';
+    const file = new File([blob], filename, {type:'image/png'});
+
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file], title:filename}); return; }
+      catch(e){ /* 취소되었거나 실패 — 아래 다운로드로 대체 */ }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url), 5000);
+  }, 'image/png');
+}
+
+// 여러 세트의 탄착을 하나의 캔버스에 겹쳐 그리기 (누적 보기용 — 표적 그림 자체는 재사용)
+function drawShotsOnCanvasCtx(ctx, displaySize, shotsList){
+  ctx.clearRect(0,0,displaySize,displaySize);
+  ctx.fillStyle = '#212a3c'; ctx.fillRect(0,0,displaySize,displaySize);
+  const cx = displaySize/2, cy = displaySize/2;
+  const baseScale = (displaySize/2*0.92) / TARGET_OUTER;
+
+  ctx.beginPath(); ctx.arc(cx,cy,TARGET_OUTER*baseScale,0,Math.PI*2);
+  ctx.fillStyle = '#0c0f15'; ctx.fill();
+  ctx.strokeStyle = '#3a4258'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  ctx.beginPath(); ctx.arc(cx,cy,TARGET_HIT_R*baseScale,0,Math.PI*2);
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+
+  shotsList.forEach(s=>{
+    const px = cx + s.x*baseScale, py = cy - s.y*baseScale;
+    ctx.beginPath(); ctx.arc(px,py,8,0,Math.PI*2);
+    ctx.fillStyle = s.hit ? '#39b878' : '#e5484d';
+    ctx.fill();
+    ctx.strokeStyle = '#10141c'; ctx.lineWidth = 1.2; ctx.stroke();
+  });
+}
+
+async function openTargetSummary(i){
+  const records = await getSetsByDateAthlete(todayStr(), i);
+  const byZone = {};
+  records.forEach(r=>{
+    const z = (r.zone!=null && r.zone!=='') ? String(r.zone) : '미설정';
+    if(!byZone[z]) byZone[z] = [];
+    (r.targetShots||[]).forEach(s=> byZone[z].push(s));
+  });
+  $('targetsummary-title').textContent = athleteNames[i]+' — 오늘 Zone별 누적 표적';
+
+  const zones = Object.keys(byZone).sort();
+  if(!zones.length){
+    $('targetsummary-body').innerHTML = '<div class="hint">오늘 저장된 표적 기록이 없습니다.</div>';
+  } else {
+    let html = '<div class="tsgrid">';
+    zones.forEach(z=>{
+      html += '<div class="tsblock"><div class="tsblock-label">Zone '+z+' · '+byZone[z].length+'발 누적</div>'+
+        '<canvas id="ts-canvas-'+z+'"></canvas>'+
+        '<button class="btn btn-outline" style="margin-top:8px; font-size:11.5px; padding:8px;" onclick="exportZoneSummaryPNG('+i+',\''+z+'\')">PNG 저장</button>'+
+        '<button class="btn btn-accent" style="margin-top:6px; font-size:11.5px; padding:8px;" onclick="uploadZoneSummaryToSheet('+i+',\''+z+'\')">Drive 자동 업로드</button>'+
+        '</div>';
+    });
+    html += '</div>';
+    $('targetsummary-body').innerHTML = html;
+
+    zones.forEach(z=>{
+      const canvas = $('ts-canvas-'+z);
+      const size = 260;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = size*dpr; canvas.height = size*dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      drawShotsOnCanvasCtx(ctx, size, byZone[z]);
+      canvas._shotsList = byZone[z];
+    });
+  }
+  $('targetsummary-modal').classList.add('open');
+}
+function closeTargetSummary(){ $('targetsummary-modal').classList.remove('open'); }
+
+async function exportZoneSummaryPNG(i, zone){
+  const canvas = $('ts-canvas-'+zone);
+  const shotsList = (canvas && canvas._shotsList) || [];
+  const exportSize = 800;
+  const buf = document.createElement('canvas');
+  buf.width = exportSize; buf.height = exportSize;
+  const ctx = buf.getContext('2d');
+  drawShotsOnCanvasCtx(ctx, exportSize, shotsList);
+
+  buf.toBlob(async (blob)=>{
+    if(!blob) return;
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2,'0');
+    const mm = String(now.getMinutes()).padStart(2,'0');
+    const filename = athleteNames[i]+'_'+todayStr()+'_Zone'+zone+'_'+hh+'-'+mm+'_누적표적.png';
+    const file = new File([blob], filename, {type:'image/png'});
+
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file], title:filename}); return; }
+      catch(e){ /* 취소되었거나 실패 — 아래 다운로드로 대체 */ }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url), 5000);
+  }, 'image/png');
+}
+
+async function uploadZoneSummaryToSheet(i, zone){
+  if(!webhookUrl){ showToast('설정에서 웹훅 URL을 먼저 등록하세요'); return; }
+  const canvas = $('ts-canvas-'+zone);
+  const shotsList = (canvas && canvas._shotsList) || [];
+  const exportSize = 800;
+  const buf = document.createElement('canvas');
+  buf.width = exportSize; buf.height = exportSize;
+  const ctx = buf.getContext('2d');
+  drawShotsOnCanvasCtx(ctx, exportSize, shotsList);
+
+  const dataUrl = buf.toDataURL('image/png');
+  const base64 = dataUrl.split(',')[1];
+
+  showToast('스프레드시트로 업로드 중...');
+  try{
+    const resp = await fetch(webhookUrl, {
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({
+        type:'targetImage',
+        athlete: athleteNames[i],
+        date: todayStr(),
+        zone: zone,
+        imageBase64: base64
+      })
+    });
+    showToast('업로드 완료 — ' + athleteNames[i] + '_일자별 시트에서 확인하세요');
+  }catch(e){
+    showToast('업로드 실패 — 인터넷 연결을 확인하세요');
+  }
+}
+async function saveSet(i){
+  const l = lanes[i];
+  const first = parseFloat($('stat-first-'+i).textContent);
+  const tempo = parseFloat($('stat-tempo-'+i).textContent);
+  const total = parseFloat($('stat-total-'+i).textContent);
+  const hits = l.hits;
+  const record = {
+    date: todayStr(),
+    athleteSlot: i,
+    athlete: athleteNames[i],
+    pulse: l.curPulse,
+    zone: l.curZone,          // 저장 시점 기준으로 고정 — 이후 존 설정이 바뀌어도 이 값은 변하지 않음
+    firstShot: isNaN(first) ? null : first,
+    tempo: isNaN(tempo) ? null : tempo,
+    total: isNaN(total) ? null : total,
+    hits: hits, shots: 5, miss: 5-hits,
+    hitRatePct: Math.round((hits/5)*1000)/10,
+    targetShots: l.shots.slice(),   // 표적 탄착 데이터 (Shot 번호/X/Y/점수/명중여부) — 새로 추가된 필드
+    uploaded: false,
+    createdAt: Date.now()
+  };
+  await addSet(record);
+  showToast(athleteNames[i]+' 저장됨');
+  resetLaneForNextSet(i);
+  updatePendingBadge();
+  syncQueue(false);
+}
+
+/* ================= 세션 기록 보기 ================= */
+let sessionViewSlot = null;
+async function openSessionView(i){
+  sessionViewSlot = i;
+  const records = await getSetsByDateAthlete(todayStr(), i);
+  $('session-modal-title').textContent = athleteNames[i]+' — 오늘 기록 ('+records.length+'세트)';
+  renderSessionTable(records);
+  $('session-modal').classList.add('open');
+}
+function closeSessionView(){ $('session-modal').classList.remove('open'); }
+
+function computeAvgCell(label, records){
+  if(!records.length) return '–';
+  if(label==='날짜') return '–';
+  if(label==='명중률(미스)'){
+    const avgPct = records.reduce((s,r)=>s+r.hitRatePct,0)/records.length;
+    const avgMiss = records.reduce((s,r)=>s+r.miss,0)/records.length;
+    return avgPct.toFixed(1)+'%(평균미스 '+avgMiss.toFixed(1)+')';
+  }
+  if(label==='맥박'){
+    const withPulse = records.filter(r=>r.pulse!=null);
+    if(!withPulse.length) return '–';
+    return (withPulse.reduce((s,r)=>s+r.pulse,0)/withPulse.length).toFixed(1);
+  }
+  const key = label.indexOf('첫발')>=0?'firstShot': label.indexOf('템포')>=0?'tempo':'total';
+  const vals = records.map(r=>r[key]).filter(v=>v!=null && !isNaN(v));
+  if(!vals.length) return '–';
+  return (vals.reduce((s,v)=>s+v,0)/vals.length).toFixed(2);
+}
+function renderSessionTable(records){
+  const rowsDef = [
+    {label:'날짜', get:r=>r.date},
+    {label:'첫발(초)', get:r=> r.firstShot!=null? r.firstShot.toFixed(2):'–'},
+    {label:'템포(초)', get:r=> r.tempo!=null? r.tempo.toFixed(2):'–'},
+    {label:'토탈(초)', get:r=> r.total!=null? r.total.toFixed(2):'–'},
+    {label:'명중률(미스)', get:r=> r.hitRatePct+'%(미스 '+r.miss+')'},
+    {label:'맥박', get:r=> r.pulse!=null? (r.pulse+' (Zone'+r.zone+')') : '–'}
+  ];
+  if(!records.length){
+    $('session-table').innerHTML = '<tr><td style="color:var(--text-dim);">오늘 저장된 기록이 없습니다.</td></tr>';
+    return;
+  }
+  let html = '<tr><th></th>';
+  records.forEach((r,idx)=>{ html += '<th>기록'+(idx+1)+'</th>'; });
+  html += '<th style="color:var(--accent);">평균</th></tr>';
+  rowsDef.forEach(rd=>{
+    html += '<tr><td>'+rd.label+'</td>';
+    records.forEach(r=>{ html += '<td>'+rd.get(r)+'</td>'; });
+    html += '<td style="color:var(--accent); font-weight:800;">'+computeAvgCell(rd.label, records)+'</td></tr>';
+  });
+  $('session-table').innerHTML = html;
+}
+
+/* ================= 설정 화면 ================= */
+function buildSettingsAthleteBlock(i){
+  const th = athleteThresholds[i];
+  return ''+
+  '<div class="settings-block">'+
+    '<input type="text" class="nameinput" id="set-name-'+i+'" value="'+athleteNames[i]+'">'+
+    '<div class="zonesettings">'+
+      [0,1,2,3,4].map(z=>'<div><div class="zlbl">존'+(z+1)+'</div><input type="number" id="set-zth-'+i+'-'+z+'" value="'+th[z]+'"></div>').join('')+
+    '</div>'+
+    '<div class="settings-row">'+
+      '<div class="hint">마지막 변경일: <span id="set-updated-'+i+'">'+(thresholdUpdatedAt[i]||'–')+'</span></div>'+
+      '<button class="btn btn-outline" style="width:auto; padding:8px 14px; font-size:12px;" onclick="restoreDefaults('+i+')">기본값 복원</button>'+
+    '</div>'+
+  '</div>';
+}
+function openSettings(){
+  let html = '';
+  for(let i=0;i<N;i++) html += buildSettingsAthleteBlock(i);
+  $('settings-athletes').innerHTML = html;
+  $('webhook-input').value = webhookUrl;
+  $('settings-modal').classList.add('open');
+  updatePendingBadge();
+}
+function closeSettings(){ $('settings-modal').classList.remove('open'); }
+
+async function restoreDefaults(i){
+  const defaults = DEFAULT_THRESHOLDS[i];
+  for(let z=0; z<5; z++){ $('set-zth-'+i+'-'+z).value = defaults[z]; }
+  athleteThresholds[i] = defaults.slice();
+  thresholdUpdatedAt[i] = todayStr();
+  await kvSet('zoneThresholds:'+i, {values:athleteThresholds[i], updatedAt:thresholdUpdatedAt[i]});
+  $('set-updated-'+i).textContent = thresholdUpdatedAt[i];
+  updateZoneBadge(i);
+  showToast('기본값으로 복원됨');
+}
+
+async function saveSettings(){
+  for(let i=0;i<N;i++){
+    const newName = $('set-name-'+i).value.trim() || athleteNames[i];
+    athleteNames[i] = newName;
+
+    const newTh = [];
+    for(let z=0; z<5; z++){
+      const v = parseInt($('set-zth-'+i+'-'+z).value);
+      newTh.push(isNaN(v) ? athleteThresholds[i][z] : v);
+    }
+    const changed = JSON.stringify(newTh) !== JSON.stringify(athleteThresholds[i]);
+    athleteThresholds[i] = newTh;
+    if(changed) thresholdUpdatedAt[i] = todayStr();
+    await kvSet('zoneThresholds:'+i, {values:athleteThresholds[i], updatedAt:thresholdUpdatedAt[i]});
+  }
+  await kvSet('athleteNames', athleteNames);
+  webhookUrl = $('webhook-input').value.trim();
+  await kvSet('webhookUrl', webhookUrl);
+
+  renderLaneNames();
+  for(let i=0;i<N;i++) updateZoneBadge(i);
+  showToast('설정 저장됨');
+  closeSettings();
+  syncQueue(false);
+}
+
+/* ================= 업로드 ================= */
+function showToast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+async function updatePendingBadge(){
+  const pending = await getPendingSets();
+  $('queuebadge').innerHTML = pending.length>0 ? '미전송 기록 <b>'+pending.length+'</b>건 (기기에 안전하게 저장됨)' : '';
+  const el = $('pending-count'); if(el) el.textContent = pending.length;
+}
+let syncInProgress = false;
+async function syncQueue(manual){
+  if(syncInProgress){ return; } // 이미 전송 중이면 겹쳐서 실행하지 않음 — 중복 전송의 주 원인이었음
+  if(!webhookUrl){ if(manual) showToast('설정에서 웹훅 URL을 먼저 등록하세요'); updatePendingBadge(); return; }
+  if(typeof navigator!=='undefined' && navigator.onLine===false){
+    if(manual) showToast('오프라인 상태 — 연결되면 다시 시도해주세요');
+    updatePendingBadge();
+    return;
+  }
+  syncInProgress = true;
+  try{
+    await syncQueueInner(manual);
+  } finally {
+    syncInProgress = false;
+  }
+}
+async function syncQueueInner(manual){
+  const pending = await getPendingSets();
+  if(!pending.length){ if(manual) showToast('전송할 기록이 없습니다'); updatePendingBadge(); return; }
+
+  const byAthlete = {};
+  pending.forEach(r=>{ (byAthlete[r.athlete] = byAthlete[r.athlete] || []).push(r); });
+
+  let uploadedIds = [];
+  for(const athlete in byAthlete){
+    const recs = byAthlete[athlete];
+    const rows = recs.map(r=>[r.date, r.zone, r.pulse, r.firstShot, r.tempo, r.total, r.hitRatePct, r.miss, JSON.stringify(r.targetShots||[])]);
+    try{
+      await fetch(webhookUrl, {
+        method:'POST',
+        headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify({athlete: athlete, rows: rows})
+      });
+      uploadedIds = uploadedIds.concat(recs.map(r=>r.id));
+    }catch(e){ /* 이 선수 전송 실패 — 다음 선수는 계속 시도, 실패분은 대기열에 남음 */ }
+  }
+  if(uploadedIds.length) await markUploaded(uploadedIds);
+  if(manual){
+    if(uploadedIds.length===pending.length) showToast(uploadedIds.length+'건 전송 완료');
+    else if(uploadedIds.length>0) showToast(uploadedIds.length+'건 전송 완료, 일부 실패');
+    else showToast('전송 실패 — 인터넷 연결을 확인하세요');
+  }
+  updatePendingBadge();
+}
+
+/* ================= 초기화 ================= */
+async function init(){
+  if (location.protocol === 'file:') {
+    $('lanes').innerHTML = '<div class="errorbox">'+
+      '이 페이지를 파일로 직접 열면(주소창이 file://로 시작) 기기 저장소를 사용할 수 없어 아래 내용이 표시되지 않습니다.<br><br>'+
+      '실제 웹 주소(https://...)로 열어야 정상 작동합니다. 코치님께 정확한 주소를 확인해주세요.'+
+      '</div>';
+    return;
+  }
+  try{
+    await loadAll();
+  }catch(err){
+    $('lanes').innerHTML = '<div class="errorbox">데이터 저장소를 여는 데 실패했습니다.<br>화면을 한번 새로고침 해보시고, 계속되면 코치님께 아래 내용을 전달해주세요.<br><br>오류: '+String(err)+'</div>';
+    return;
+  }
+  let lanesHTML = '';
+  for(let i=0;i<N;i++) lanesHTML += buildLaneHTML(i);
+  $('lanes').innerHTML = lanesHTML;
+  renderLaneNames();
+  for(let i=0;i<N;i++){
+    renderLaneHead(i); updateZoneBadge(i);
+    setupTargetCanvas(i); wireTargetEvents(i);
+  }
+  requestAnimationFrame(tickLoop);
+  setInterval(()=>syncQueue(false), 30000);
+  window.addEventListener('resize', ()=>{ for(let i=0;i<N;i++) setupTargetCanvas(i); });
+  window.addEventListener('orientationchange', ()=>{ setTimeout(()=>{ for(let i=0;i<N;i++) setupTargetCanvas(i); }, 200); });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{ /* sw.js가 없는 환경(예: 파일 단독 열람)이면 조용히 무시 */ });
+  }
+}
+init();
+</script>
+</body>
+</html>
